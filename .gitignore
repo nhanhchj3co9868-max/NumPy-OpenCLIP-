@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+openclip.npz
+data.csv
+report/evidence/measured_features.npz
+output/
+*.aux
+*.log
+*.xdv
