@@ -1,0 +1,11 @@
+﻿case_id,direction,query_index,predicted_index,correct,top1_score,top2_score,margin,headline
+T2I-01,text_to_image,0,0,True,0.7769127488136292,0.6603348851203918,0.1165778636932373,"For Naomi Watts, Art Is Like a Tattoo. She Explains How."
+T2I-02,text_to_image,1,1,True,0.7937791347503662,0.6070177555084229,0.18676137924194336,"Celebrating America, Scoop by Frosty Scoop"
+T2I-03,text_to_image,2,2,True,0.7799066305160522,0.5833296775817871,0.19657695293426514,Was Mary Todd Lincoln Driven 'Mad' by a Vitamin Deficiency?
+T2I-04,text_to_image,3,3,True,0.7432070970535278,0.6370419859886169,0.10616511106491089,Millennial Moms-to-Be Don't Hide the Bump
+T2I-05,text_to_image,4,4,True,0.7797074317932129,0.5763964056968689,0.203311026096344,Using the Airbnb Model to Protect the Environment
+I2T-01,image_to_text,5,5,True,0.7936142086982727,0.5551796555519104,0.2384345531463623,The Athletic Lays Off 8 Percent of Staff
+I2T-02,image_to_text,6,6,True,0.7898821830749512,0.6070177555084229,0.18286442756652832,"Weekend Auto Calendar: Pebble, Pebble Everywhere"
+I2T-03,image_to_text,7,7,True,0.8118860125541687,0.5866823196411133,0.22520369291305542,"In Chengdu, Finding Peace in Parks and Heat in Cuisine"
+I2T-04,image_to_text,8,8,True,0.7778441905975342,0.623900830745697,0.15394335985183716,Met Museum Plans Michelangelo Exhibition
+I2T-05,image_to_text,9,9,True,0.775146484375,0.6789443492889404,0.09620213508605957,Preserving the Past for Museum Visitors of the Future

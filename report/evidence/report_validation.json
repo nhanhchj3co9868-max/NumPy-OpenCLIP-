@@ -1,0 +1,12 @@
+{
+  "pages": 10,
+  "body_pages": 8,
+  "engine": "Tectonic / XeLaTeX-compatible",
+  "latex_compilation": "pass",
+  "bounds_check": "pass",
+  "overfull_boxes": 0,
+  "numerical_cases": "10/10",
+  "rendering": "PyMuPDF, all pages at 108 dpi",
+  "pdf_sha256": "6a9ab363e27f3a8260ce64aa73ab573840443c100d36d07ca59d17bf5f931e21",
+  "tex_sha256": "6179d8396b3c95fbf1988a36bae642aeb7f426d7c9937cc237eb9f985f9a95d0"
+}

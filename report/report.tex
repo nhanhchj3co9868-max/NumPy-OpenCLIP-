@@ -1,0 +1,337 @@
+% Adapted from the supplied SZU Experiment Report Template.
+% Compile with XeLaTeX (UTF-8). Body, tables and captions share the PDF content.
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec,xeCJK,geometry,graphicx,array,booktabs,amsmath,fancyhdr,tikz}
+\usetikzlibrary{calc}
+\IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont{SimSun}}
+\IfFontExistsTF{Noto Sans CJK SC}{\setCJKsansfont{Noto Sans CJK SC}}{\setCJKsansfont{Microsoft YaHei}}
+\geometry{left=1in,right=1in,top=1in,bottom=1in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small 深圳大学实验报告 | Python程序设计}
+\fancyhead[R]{\small 舒江乐 · 2025681101}
+\fancyfoot[C]{\thepage}\setlength{\headheight}{15pt}
+\begin{document}
+\begin{titlepage}\centering\vspace*{2cm}
+{\Huge\textbf{深 圳 大 学 实 验 报 告}}\\[1.5cm]
+{\Large\textbf{课程名称}\quad\underline{\makebox[8.5cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large\textbf{项目名称}\quad\underline{\makebox[8.5cm][c]{\large NumPy OpenCLIP图文双向检索}}}\\[0.5cm]
+{\Large\textbf{学\qquad 院}\quad\underline{\makebox[8.5cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large\textbf{专业/班级}\quad\underline{\makebox[8.5cm][c]{IEEE班}}}\\[0.5cm]
+{\Large\textbf{指导教师}\quad\underline{\makebox[8.5cm][c]{舒婷}}}\\[0.5cm]
+{\Large\textbf{报 告 人}\quad\underline{舒江乐}\qquad\textbf{学号}\quad\underline{2025681101}}\\[0.5cm]
+{\Large\textbf{实验时间}\quad\underline{\makebox[8.5cm][c]{2026年12月16日}}}\\[0.5cm]
+{\Large\textbf{提交时间}\quad\underline{\makebox[8.5cm][c]{2026年12月16日}}}\\[1.5cm]
+\vfill{\Large\textbf{教务处制}}\end{titlepage}
+\setcounter{page}{1}
+
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\section*{1 Objectives（实验目的）}
+
+使用基础 NumPy 补全 OpenCLIP ViT-B-32 的图像编码器、文本编码器、余弦相似度及对称对比损失，构建“文字查图片”和“图片查 caption / headline”的双向检索程序。通过独立教师参考验证前向推理的数值一致性，并用本地新闻图文对展示检索结果。\par
+
+\section*{2 Overview（实验概述）}
+
+CLIP 将图像与文本映射到同一特征空间，通过匹配图文对进行对比学习 [1]。本实验按课程代码补全 ViT 的分块与 Transformer 运算 [2]，使用课程提供的已微调 FP32 权重；本次工作为推理复现与损失计算，不包含重新训练。\par
+
+\begin{center}\includegraphics[width=451.28pt]{figs/architecture.png}\\[2pt]{\small 图 1  NumPy 图文双塔与检索流程。维度取自所提供权重及代码。}\end{center}
+
+\begin{center}\fontsize{9.1}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{114.00pt}>{\raggedright\arraybackslash}p{156.00pt}>{\raggedright\arraybackslash}p{157.28pt}}\toprule
+
+\textbf{结构参数} & \textbf{图像塔} & \textbf{文本塔}\\\midrule
+
+输入 & RGB 224 \ensuremath{\times} 224 & BPE token，长度 77\\
+
+序列长度 / 隐藏维度 & 50 / 768 & 77 / 512\\
+
+Transformer / 注意力头 & 12 层 / 12 头 & 12 层 / 8 头\\
+
+MLP 隐藏维度 / 池化 & 3072 / CLS & 2048 / 首个 EOT\\
+
+共享输出 & L2 归一化的 512 维向量 & L2 归一化的 512 维向量\\
+
+\bottomrule\end{tabular}\end{center}
+
+模型共有 151,277,313 个参数，参数数组合计约 577.08 MiB。课程附件提供预处理、基础算子、权重和测试框架；本次补全 TODO-01 至 TODO-09，共 45 处缺失步骤，并增加数值记录与结果可视化。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\section*{3 Implementations（关键实现）}
+
+\subsection*{3.1 图像编码与 Patch 顺序}
+
+预处理保持课程实现：Pillow 双三次插值将短边缩放至 224，中心裁剪后转换 RGB；像素除以 255，转为 CHW，再按 OpenCLIP 通道均值和标准差归一化。标准差与均值顺序必须和 RGB 通道一致。\par
+
+{\small\begin{verbatim}
+mean = [0.48145466, 0.45782750, 0.40821073]
+std  = [0.26862954, 0.26130258, 0.27577711]
+patches = images.reshape(B, 3, 7, 32, 7, 32)
+patches = patches.transpose(0, 2, 4, 1, 3, 5).reshape(B, 49, 3072)
+\end{verbatim}}
+
+Patch 按网格从左到右、从上到下排列，每块内部按通道及像素排列。将卷积核展平为 [768,3072] 后，使用 patches @ weight.T 得到 49 个 768 维 token；前置 CLS 并加位置向量，形成 [B,50,768]。\par
+
+\subsection*{3.2 多头注意力与残差连接}
+
+\[\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt{64}}+M\right)V\]
+
+Q/K/V 由同一次线性投影产生，拆为 [B,H,L,64]。softmax 在最后一个候选 token 轴计算，先减行最大值再求指数，避免溢出。图像侧 M=0；文本侧将未来位置赋为 -10\textsuperscript{9}。合并各头后进行输出投影。\par
+
+\[x^{\prime}=x+\operatorname{Attention}(\operatorname{LN}(x)),\quad y=x^{\prime}+\operatorname{MLP}(\operatorname{LN}(x^{\prime}))\]
+
+\begin{center}\fontsize{9.1}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{94.00pt}>{\raggedright\arraybackslash}p{341.28pt}}\toprule
+
+\textbf{练习} & \textbf{对应实现与注意事项}\\\midrule
+
+TODO-01 / 02 & Patch 轴交换；头拆分时保持 64 维 head\_dim\\
+
+TODO-03 / 04 & 稳定 softmax；Pre-LN；两条残差支路；精确 erf GELU\\
+
+TODO-05 / 06 & CLS 与位置嵌入；12 层前向；CLS 经 LN 和投影后 L2 归一化\\
+
+\bottomrule\end{tabular}\end{center}
+
+普通线性层权重为 [out,in]，乘法使用转置；最终 visual.proj 为 [768,512]，直接相乘。LayerNorm 沿末维计算总体方差，epsilon=10\textsuperscript{-5}；GELU 保留课程提供的 math.erf 实现，以匹配该检查点。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\subsection*{3.3 文本编码、相似度与对比损失}
+
+文本输入支持字符串、字符串列表及 caption / headline 字典。预处理依次执行 Unicode / HTML 清理、大小写归一化、UTF-8 字节映射和 BPE 合并；使用原始 49,408 词表，而非空格切词。输入长度固定为 77，SOT=49406、EOT=49407，PAD=0。超长输入截断后将最后一个位置设为 EOT。\par
+
+词向量与位置向量相加后，经过 12 层因果 Transformer 及末端 LayerNorm；逐行定位首个 EOT，取出对应特征，经 [512,512] 的 text\_projection 投影并归一化。该课程检查点不使用 padding-key mask，EOT 不会关注其后的 PAD。\par
+
+{\small\begin{verbatim}
+for block in self.blocks:
+    x = block(x, causal=True)
+x = self.post_norm(x)
+# Pool the first EOT in each row, then project and normalize.
+output = pooled @ self.projection
+return output / lengths
+\end{verbatim}}
+
+\begin{center}\fontsize{9.1}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{87.00pt}>{\raggedright\arraybackslash}p{348.28pt}}\toprule
+
+\textbf{练习} & \textbf{实现目标}\\\midrule
+
+TODO-07 & 因果文本前向、首个 EOT 池化、投影\\
+
+TODO-08 & 由单位向量直接计算 images @ texts.T\\
+
+TODO-09 & 温度缩放及双向交叉熵，返回 Python 标量\\
+
+\bottomrule\end{tabular}\end{center}
+
+\[S=VT^{\mathsf T},\quad S_{ij}=v_i^{\mathsf T}t_j,\quad Z=\exp(a)S\]
+
+S 的行对应图像、列对应文本：图搜文对一行排序，文搜图对一列排序。向量已归一化，因此内积等于余弦相似度。排序沿用课程的稳定 Python 列表排序，分数相同则保留原始候选顺序。检索展示原始余弦分数，不将其解释为正确概率。\par
+
+\[L=\frac{L_{I\to T}+L_{T\to I}}{2}\]
+
+\[L_{I\to T}=\frac{1}{B}\sum_i\left[\log\sum_j\exp(Z_{ij})-Z_{ii}\right]\]
+
+另一方向在 Z 的转置上计算相同表达式。本权重的 exp(a)=100。实现中每行先减最大值，用 math.log(sum(exp(shifted))) 减去正确配对的 shifted 值，最后分别求均值并平均；正的温度缩放改变损失，但不改变候选排序。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\section*{4 Results（实验结果）}
+
+\subsection*{4.1 数据、环境与数值验证}
+
+data.csv 包含 20,000 条互异新闻文章元数据；附件实际携带 10 张本地图片及其文本。默认候选库为这 10 对样本，测试文本取 caption 与 headline 拼接；参考 tokens / embeddings 仅用于核验，检索向量全部由补全的 NumPy 编码器重新计算。\par
+
+运行环境：Windows 11 x64，Python 3.14.2，NumPy 2.4.1，Pillow 12.3.0；FP32 CPU 推理，OPENBLAS\_NUM\_THREADS=4。模型运算未调用 PyTorch、open\_clip、SciPy 或高级模型接口；Matplotlib 仅用于生成报告图。\par
+
+\begin{center}\fontsize{9.1}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{147.00pt}>{\raggedright\arraybackslash}p{140.00pt}>{\raggedright\arraybackslash}p{140.28pt}}\toprule
+
+\textbf{验证对象} & \textbf{最大绝对误差} & \textbf{平均绝对误差}\\\midrule
+
+图像特征 [10,512] & 4.545 \ensuremath{\times} 10\textsuperscript{-7} & 6.266 \ensuremath{\times} 10\textsuperscript{-8}\\
+
+文本特征 [10,512] & 2.310 \ensuremath{\times} 10\textsuperscript{-7} & 4.450 \ensuremath{\times} 10\textsuperscript{-8}\\
+
+BPE tokens [10,77] & 逐元素完全一致 & 770 个 token 均一致\\
+
+\bottomrule\end{tabular}\end{center}
+
+课程测试对 embedding 使用 rtol=5\ensuremath{\times}10\textsuperscript{-4}、atol=5\ensuremath{\times}10\textsuperscript{-5}；实测误差通过断言。图像与文本向量的最大单位范数偏差均为 5.960 \ensuremath{\times} 10\textsuperscript{-8}。这一结果验证了预处理、权重方向、注意力计算及池化的整体一致性。\par
+
+\begin{center}\fontsize{9.1}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{106.00pt}>{\raggedright\arraybackslash}p{329.28pt}}\toprule
+
+\textbf{附加检查} & \textbf{实测结果 / 判据}\\\midrule
+
+独立 FP64 损失核算 & FP32 损失 1.292 \ensuremath{\times} 10\textsuperscript{-5}；绝对差 5.720 \ensuremath{\times} 10\textsuperscript{-10}\\
+
+等分数损失 & 2.302585093，与 ln(10) 一致\\
+
+因果遮罩 & 替换首个 EOT 之后的 token，EOT 特征最大差 5.960 \ensuremath{\times} 10\textsuperscript{-8}\\
+
+输入边界 & 空串 EOT 下标 1；200 次 cat 截断后 EOT 下标 76；中英混合输入通过\\
+
+形状与排序 & 坐标哨兵验证 Patch 像素顺序；并列分数保持原顺序\\
+
+\bottomrule\end{tabular}\end{center}
+
+验证入口 evaluate\_report.py 调用原始 Test.run()，同时保存 metrics.json、case\_results.csv、原始检查日志及本次计算的特征。额外的 FP64 损失核算使用相同特征，但以独立的标量 log-sum-exp 计算路径交叉验证。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\subsection*{4.2 双向检索相似度矩阵}
+
+\begin{center}\includegraphics[width=405.00pt]{figs/similarity_matrix.png}\\[2pt]{\small 图 2  10 对样本的余弦相似度。行是图像，列是文本；编号与下一页一致。}\end{center}
+
+\begin{center}\fontsize{9.1}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{167.00pt}>{\raggedright\arraybackslash}p{80.00pt}>{\raggedright\arraybackslash}p{94.00pt}>{\raggedright\arraybackslash}p{78.28pt}}\toprule
+
+\textbf{查询集合} & \textbf{R@1} & \textbf{R@5} & \textbf{MRR}\\\midrule
+
+10 条文本 \ensuremath{\to} 10 张图像 & 10/10 & 10/10 & 1.000\\
+
+10 张图像 \ensuremath{\to} 10 条文本 & 10/10 & 10/10 & 1.000\\
+
+课程指定 5+5 个案例 & 10/10 通过 & 不另设要求 & 不另设要求\\
+
+\bottomrule\end{tabular}\end{center}
+
+R@K 为正确配对进入前 K 的查询比例，MRR 为正确配对排名倒数的均值。该矩阵的每行及每列都以对角配对为最大值，因此两个方向在这 10 对样本上均排第一。\par
+
+\textbf{适用范围：}这些样本是课程预先挑选的成功案例，并非随机独立测试集；上述满分只说明小型候选库中的实现和演示通过，不能据此推断 20,000 条记录的检索准确率或模型泛化能力。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\subsection*{4.3 指定案例的逐条结果}
+
+\begin{center}\includegraphics[width=451.28pt]{figs/gallery.png}\\[2pt]{\small 图 3  附件内 10 张原始演示图像，编号 0-9；图片来源见 cases.json。}\end{center}
+
+\begin{center}\fontsize{8.8}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{56.00pt}>{\raggedright\arraybackslash}p{104.00pt}>{\raggedright\arraybackslash}p{63.00pt}>{\raggedright\arraybackslash}p{63.00pt}>{\raggedright\arraybackslash}p{67.00pt}>{\raggedright\arraybackslash}p{50.28pt}}\toprule
+
+\textbf{案例} & \textbf{查询内容} & \textbf{Top-1} & \textbf{Top-2} & \textbf{分差} & \textbf{结果}\\\midrule
+
+T2I-01 & 人物与艺术 & 0.776913 & 0.660335 & 0.116578 & 通过\\
+
+T2I-02 & 冰淇淋 & 0.793779 & 0.607018 & 0.186761 & 通过\\
+
+T2I-03 & 历史肖像 & 0.779907 & 0.583330 & 0.196577 & 通过\\
+
+T2I-04 & 母婴商店 & 0.743207 & 0.637042 & 0.106165 & 通过\\
+
+T2I-05 & 鸟群保护 & 0.779707 & 0.576396 & 0.203311 & 通过\\
+
+I2T-01 & 体育媒体 & 0.793614 & 0.555180 & 0.238435 & 通过\\
+
+I2T-02 & 老爷车 & 0.789882 & 0.607018 & 0.182864 & 通过\\
+
+I2T-03 & 成都熊猫 & 0.811886 & 0.586682 & 0.225204 & 通过\\
+
+I2T-04 & 米开朗基罗素描 & 0.777844 & 0.623901 & 0.153943 & 通过\\
+
+I2T-05 & 绘画修复 & 0.775146 & 0.678944 & 0.096202 & 通过\\
+
+\bottomrule\end{tabular}\end{center}
+
+前五行是文搜图，后五行是图搜文；Top-1 / Top-2 均为原始余弦分数，分差为两者之差。全部指定案例返回 expected\_article\_id 对应结果。该 10 对配对批次的对称 CLIP 损失为 1.292 \ensuremath{\times} 10\textsuperscript{-5}，温度缩放使正确配对在 softmax 中占优。\par
+
+指定案例中，I2T-05 的分差最小，为 0.096202；其图像是绘画修复场景，第二名是同属艺术题材的素描文本。语义相近候选会获得较高分数，说明分析检索结果时应同时查看候选内容与分差。\par
+
+图 3 的编号仅用于报告映射，实际程序以 article\_id 和本地文件路径定位。文本查询返回最佳图片路径；图片查询返回已存在的 caption 与 headline，程序不执行新的图像描述生成。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\subsection*{4.4 自由文本与图搜文示例}
+
+\begin{center}\includegraphics[width=451.28pt]{figs/retrieval_examples.png}\\[2pt]{\small 图 4  上排为自由文本检索得到的图片，下排为输入图像及匹配到的新闻标题。}\end{center}
+
+\begin{center}\fontsize{9.0}{13}\selectfont\begin{tabular}{>{\raggedright\arraybackslash}p{290.00pt}>{\raggedright\arraybackslash}p{70.00pt}>{\raggedright\arraybackslash}p{67.28pt}}\toprule
+
+\textbf{自由文本查询} & \textbf{候选编号} & \textbf{余弦分数}\\\midrule
+
+a panda resting in a tree & 7 & 0.7723\\
+
+a vintage car & 6 & 0.6900\\
+
+ice cream in a bowl & 1 & 0.7572\\
+
+a flock of birds flying & 4 & 0.6948\\
+
+a drawing of archers & 8 & 0.6865\\
+
+a painting conservator in a museum & 9 & 0.7525\\
+
+\bottomrule\end{tabular}\end{center}
+
+六条短查询在同一个 10 图候选库内分别返回熊猫、汽车、冰淇淋、鸟群、素描和修复场景。它们用于观察不同措辞下的匹配行为，未构成有独立标注的新增准确率评估。图搜文同时返回 caption；例如素描图匹配到 “Archers Shooting at a Herm” 相关描述及展览标题。\par
+
+\endgroup\clearpage
+
+\begingroup\fontsize{10.5}{16.2}\selectfont
+
+\section*{5 Discussion（分析与总结）}
+
+\textbf{性能与开销：}本机一次顺序运行中，10 张图像逐张编码平均 0.303 s/张，10 条文本一次批处理耗时 3.012 s；含权重加载和候选库编码的初始化为 6.343 s。10\ensuremath{\times}10 相似度矩阵重复 1,000 次的平均耗时约 0.0024 ms/次。编码计时包含对应预处理，初始化计时包含 I/O；未做系统性预热或多轮基准比较。\par
+
+\textbf{局限与改进：}Python 标量循环计算 erf GELU 便于理解，但文本长序列及大批量推理仍有开销。可在满足课程算子约束的前提下分批编码，并缓存不变候选特征。完整评估还需恢复未随附件提供的全量图像与对应特征，设计独立查询集，再报告双向 R@K、MRR 及失败案例；本实验没有进行完整数据集评估或训练。\par
+
+\textbf{实验体会：}前向复现的关键是保持张量布局与检查点约定一致：Patch 像素顺序、线性权重转置、Pre-LN、普通 GELU、因果遮罩和 EOT 池化都会影响结果。独立参考误差比单独观察检索成功更能检验实现；小批次的低损失也不能替代独立测试集上的评价。\par
+
+\subsection*{5.1 运行与复现}
+
+{\small\begin{verbatim}
+python -m pip install -r requirements.txt
+python test.py --check
+python test.py --text "a vintage car"
+python evaluate_report.py
+\end{verbatim}}
+
+在项目根目录运行，保留原附件的 openclip.npz、data.csv 与 demo\_data。README 说明依赖、交互方式及报告复现步骤；evidence 保存原始结果与文件哈希。截图另要求提交含 README 的 GitHub 地址，该地址需在建立仓库后单独提交。\par
+
+\subsection*{参考资料}
+
+[1] Radford A., et al. Learning Transferable Visual Models From Natural Language Supervision. ICML, 2021. https://arxiv.org/abs/2103.00020\par
+
+[2] Dosovitskiy A., et al. An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. ICLR, 2021. https://arxiv.org/abs/2010.11929\par
+
+[3] ML Foundations. OpenCLIP 项目. https://github.com/mlfoundations/open\_clip（访问：2026-12-16）。本实验以课程附件中的模型元数据和代码作为具体配置依据。\par
+
+[4] 课程材料：Python\_Final\_Project.zip；Experiment\_Report\_Template\_SZU\_Python2026 (1).zip；作业说明截图。实验图像及文字取自前者 demo\_data，来源标注为 The New York Times / N24News，逐条 URL 保存在 cases.json。\par
+
+\endgroup\clearpage
+
+
+\thispagestyle{empty}
+\null
+\begin{tikzpicture}[remember picture,overlay]
+\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);
+\node[anchor=north west,inner sep=0pt,font=\bfseries]
+at ($(current page.north west)+(2.5cm,-3.8cm)$) {指导教师批阅意见：};
+\node[anchor=west,inner sep=0pt,font=\bfseries]
+at ($(current page.south west)+(2.5cm,12.7cm)$) {成绩评定：};
+\node[anchor=west,inner sep=0pt,font=\bfseries]
+at ($(current page.south west)+(10.8cm,8.1cm)$) {指导教师签字：};
+\node[anchor=west,inner sep=0pt,font=\bfseries]
+at ($(current page.south west)+(12.7cm,6.9cm)$) {年\qquad 月\qquad 日};
+\node[anchor=west,inner sep=0pt,font=\bfseries]
+at ($(current page.south west)+(2.5cm,4.8cm)$) {备注：};
+\node[anchor=north west,inner sep=0pt,text width=\dimexpr\paperwidth-4cm\relax]
+at ($(current page.south west)+(2cm,3.1cm)$) {\begin{minipage}{\dimexpr\paperwidth-4cm\relax}\small
+\textbf{注：}1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+\phantom{\textbf{注：}}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+\end{minipage}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,363 @@
+{
+  "experiment_date": "2026-12-16",
+  "metadata": {
+    "model": "ViT-B-32",
+    "variant": "finetuned",
+    "parameters": 151277313,
+    "image_size": 224,
+    "patch_size": 32,
+    "visual_width": 768,
+    "visual_heads": 12,
+    "text_width": 512,
+    "text_heads": 8,
+    "layers": 12,
+    "context_length": 77,
+    "vocab_size": 49408,
+    "embed_dim": 512,
+    "activation": "GELU (erf)",
+    "precision": "float32",
+    "source_checkpoint": "C:\\Users\\Fanfy\\Desktop\\fylab\\open_clip-3.3.0\\runs\\newsclip_all_fit\\best.safetensors",
+    "source_sha256": "b0697ce0248541083d10e098db1db1334feff65122cb5c8e4b4b9fc032330d57",
+    "conversion": "lossless; original tensor names, shapes and float32 values"
+  },
+  "environment": {
+    "python": "3.14.2",
+    "numpy": "2.4.1",
+    "pillow": "12.3.0",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "logical_processors": 32,
+    "openblas_num_threads": "4"
+  },
+  "parameter_count": 151277313,
+  "parameter_bytes": 605109252,
+  "dataset": {
+    "source_records": 20000,
+    "unique_articles": 20000,
+    "local_pairs": 10,
+    "source_images_available": 10,
+    "source": "The New York Times / N24News; supplied course release",
+    "full_gallery_available": false,
+    "curated_cases": true
+  },
+  "agreement": {
+    "image": {
+      "max_abs_error": 4.544854164123535e-07,
+      "mean_abs_error": 6.265654493020633e-08,
+      "root_mean_square_error": 8.304875069673936e-08
+    },
+    "text": {
+      "max_abs_error": 2.3096799850463867e-07,
+      "mean_abs_error": 4.449531778583093e-08,
+      "root_mean_square_error": 5.650501645677373e-08
+    },
+    "tokens_equal": true
+  },
+  "loss": 1.2921942248535493e-05,
+  "independent_float64_loss": 1.2922514237345695e-05,
+  "loss_absolute_difference": 5.719888102014893e-10,
+  "equal_logits_loss": 2.302585092994046,
+  "logit_scale": 100.0,
+  "image_norm_max_error": 5.960464477539063e-08,
+  "text_norm_max_error": 5.960464477539063e-08,
+  "causal_future_max_error": 5.960464477539063e-08,
+  "token_boundary_checks": [
+    {
+      "name": "empty",
+      "shape": [
+        77
+      ],
+      "first_eot_position": 1,
+      "sot": 49406,
+      "eot": 49407
+    },
+    {
+      "name": "long",
+      "shape": [
+        77
+      ],
+      "first_eot_position": 76,
+      "sot": 49406,
+      "eot": 49407
+    },
+    {
+      "name": "unicode",
+      "shape": [
+        77
+      ],
+      "first_eot_position": 12,
+      "sot": 49406,
+      "eot": 49407
+    }
+  ],
+  "patch_order_check": true,
+  "stable_rank_check": true,
+  "loss_oracle_check": true,
+  "text_to_image": {
+    "ranks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "recall_at_1": 1.0,
+    "recall_at_5": 1.0,
+    "mean_reciprocal_rank": 1.0
+  },
+  "image_to_text": {
+    "ranks": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "recall_at_1": 1.0,
+    "recall_at_5": 1.0,
+    "mean_reciprocal_rank": 1.0
+  },
+  "cases": [
+    {
+      "case_id": "T2I-01",
+      "direction": "text_to_image",
+      "query_index": 0,
+      "predicted_index": 0,
+      "correct": true,
+      "top1_score": 0.7769127488136292,
+      "top2_score": 0.6603348851203918,
+      "margin": 0.1165778636932373,
+      "headline": "For Naomi Watts, Art Is Like a Tattoo. She Explains How."
+    },
+    {
+      "case_id": "T2I-02",
+      "direction": "text_to_image",
+      "query_index": 1,
+      "predicted_index": 1,
+      "correct": true,
+      "top1_score": 0.7937791347503662,
+      "top2_score": 0.6070177555084229,
+      "margin": 0.18676137924194336,
+      "headline": "Celebrating America, Scoop by Frosty Scoop"
+    },
+    {
+      "case_id": "T2I-03",
+      "direction": "text_to_image",
+      "query_index": 2,
+      "predicted_index": 2,
+      "correct": true,
+      "top1_score": 0.7799066305160522,
+      "top2_score": 0.5833296775817871,
+      "margin": 0.19657695293426514,
+      "headline": "Was Mary Todd Lincoln Driven 'Mad' by a Vitamin Deficiency?"
+    },
+    {
+      "case_id": "T2I-04",
+      "direction": "text_to_image",
+      "query_index": 3,
+      "predicted_index": 3,
+      "correct": true,
+      "top1_score": 0.7432070970535278,
+      "top2_score": 0.6370419859886169,
+      "margin": 0.10616511106491089,
+      "headline": "Millennial Moms-to-Be Don't Hide the Bump"
+    },
+    {
+      "case_id": "T2I-05",
+      "direction": "text_to_image",
+      "query_index": 4,
+      "predicted_index": 4,
+      "correct": true,
+      "top1_score": 0.7797074317932129,
+      "top2_score": 0.5763964056968689,
+      "margin": 0.203311026096344,
+      "headline": "Using the Airbnb Model to Protect the Environment"
+    },
+    {
+      "case_id": "I2T-01",
+      "direction": "image_to_text",
+      "query_index": 5,
+      "predicted_index": 5,
+      "correct": true,
+      "top1_score": 0.7936142086982727,
+      "top2_score": 0.5551796555519104,
+      "margin": 0.2384345531463623,
+      "headline": "The Athletic Lays Off 8 Percent of Staff"
+    },
+    {
+      "case_id": "I2T-02",
+      "direction": "image_to_text",
+      "query_index": 6,
+      "predicted_index": 6,
+      "correct": true,
+      "top1_score": 0.7898821830749512,
+      "top2_score": 0.6070177555084229,
+      "margin": 0.18286442756652832,
+      "headline": "Weekend Auto Calendar: Pebble, Pebble Everywhere"
+    },
+    {
+      "case_id": "I2T-03",
+      "direction": "image_to_text",
+      "query_index": 7,
+      "predicted_index": 7,
+      "correct": true,
+      "top1_score": 0.8118860125541687,
+      "top2_score": 0.5866823196411133,
+      "margin": 0.22520369291305542,
+      "headline": "In Chengdu, Finding Peace in Parks and Heat in Cuisine"
+    },
+    {
+      "case_id": "I2T-04",
+      "direction": "image_to_text",
+      "query_index": 8,
+      "predicted_index": 8,
+      "correct": true,
+      "top1_score": 0.7778441905975342,
+      "top2_score": 0.623900830745697,
+      "margin": 0.15394335985183716,
+      "headline": "Met Museum Plans Michelangelo Exhibition"
+    },
+    {
+      "case_id": "I2T-05",
+      "direction": "image_to_text",
+      "query_index": 9,
+      "predicted_index": 9,
+      "correct": true,
+      "top1_score": 0.775146484375,
+      "top2_score": 0.6789443492889404,
+      "margin": 0.09620213508605957,
+      "headline": "Preserving the Past for Museum Visitors of the Future"
+    }
+  ],
+  "free_queries": [
+    {
+      "query": "a panda resting in a tree",
+      "indices": [
+        7,
+        4,
+        1
+      ],
+      "scores": [
+        0.7722641825675964,
+        0.575603723526001,
+        0.5589427947998047
+      ],
+      "top_headline": "In Chengdu, Finding Peace in Parks and Heat in Cuisine"
+    },
+    {
+      "query": "a vintage car",
+      "indices": [
+        6,
+        3,
+        9
+      ],
+      "scores": [
+        0.6900017261505127,
+        0.5395891070365906,
+        0.5368157625198364
+      ],
+      "top_headline": "Weekend Auto Calendar: Pebble, Pebble Everywhere"
+    },
+    {
+      "query": "ice cream in a bowl",
+      "indices": [
+        1,
+        6,
+        8
+      ],
+      "scores": [
+        0.7572160959243774,
+        0.5810666680335999,
+        0.5634458065032959
+      ],
+      "top_headline": "Celebrating America, Scoop by Frosty Scoop"
+    },
+    {
+      "query": "a flock of birds flying",
+      "indices": [
+        4,
+        8,
+        7
+      ],
+      "scores": [
+        0.6948113441467285,
+        0.5897851586341858,
+        0.5184856653213501
+      ],
+      "top_headline": "Using the Airbnb Model to Protect the Environment"
+    },
+    {
+      "query": "a drawing of archers",
+      "indices": [
+        8,
+        9,
+        4
+      ],
+      "scores": [
+        0.6865434646606445,
+        0.6201634407043457,
+        0.6153042316436768
+      ],
+      "top_headline": "Met Museum Plans Michelangelo Exhibition"
+    },
+    {
+      "query": "a painting conservator in a museum",
+      "indices": [
+        9,
+        0,
+        8
+      ],
+      "scores": [
+        0.7525367736816406,
+        0.6748462915420532,
+        0.6287046074867249
+      ],
+      "top_headline": "Preserving the Past for Museum Visitors of the Future"
+    }
+  ],
+  "timings": {
+    "image_encoding_seconds": [
+      0.3243388000046252,
+      0.30584860000089975,
+      0.3039872000008472,
+      0.3072307999973418,
+      0.2993499000003794,
+      0.2984740999963833,
+      0.29360450000240235,
+      0.29518040000402834,
+      0.29888849999406375,
+      0.3019081000020378
+    ],
+    "text_encoding_seconds": [
+      3.0119518999999855,
+      1.772166799994011
+    ],
+    "initialization_with_gallery_seconds": 6.342700300003344,
+    "image_mean_seconds": 0.3028810900003009,
+    "image_min_seconds": 0.29360450000240235,
+    "image_max_seconds": 0.3243388000046252,
+    "text_batch10_seconds": 3.0119518999999855,
+    "image_gallery_total_seconds": 3.028810900003009,
+    "similarity_10x10_mean_ms": 0.0024062000011326745
+  },
+  "files_sha256": {
+    "image_encoder.py": "d9a165dd61cca228d2b3881b8f39fd1aa0acb0ca752710bb3fc985bfe45ac71b",
+    "text_encoder.py": "e93fad1262c40e03731e8e86432ec86f5fa2ea70a9caa73bf260b40a3f7cb7b7",
+    "clip.py": "80d859580cd7a2743a12f529f7f1559ce2633f187c3a398c10bcada384c623c4",
+    "preprocess_image.py": "b22be1e08e1eefba7a60be1c61ecf343fb8291da2188a455159833bb7a50ae36",
+    "preprocess_text.py": "79245a04b6b04c1944a02d7bd7dffd748090024cb72fccf7329772f2394bd619",
+    "test.py": "78d305a3e55592e6dca6feb658ab3d121e0a339076acee7d75ef021716837f99",
+    "demo_data/reference.npz": "96fe4daada4de3a24260721dc905be6ce62786c47c01af715251f80cd85d99f0",
+    "demo_data/cases.json": "3be86b3d3c19dd907699313ebbd74c67706c7f52be74849f5c761896bf2be5af"
+  }
+}
